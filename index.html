@@ -190,22 +190,24 @@ body {
 let ws;
 let username = '';
 const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B195', '#A8E6CF'];
-const userColors = {};
+const userColors = new Map();
 
 function getUserColor(nick) {
-  if (!userColors[nick]) {
-    const colorIndex = Object.keys(userColors).length % colors.length;
-    userColors[nick] = colors[colorIndex];
-  }
-  return userColors[nick];
+  if (!userColors.has(nick)) userColors.set(nick, colors[userColors.size % colors.length]);
+  return userColors.get(nick);
 }
 
-function addLog(html){
-  const d=document.getElementById('log');
-  const wrap=document.createElement('div');
-  wrap.innerHTML=html;
-  d.appendChild(wrap);
-  d.scrollTop=d.scrollHeight;
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function addLog(node) {
+  const log = document.getElementById('log');
+  log.appendChild(node);
+  log.scrollTop = log.scrollHeight;
 }
 
 function start(){
@@ -217,17 +219,24 @@ function start(){
     try{
       const j=JSON.parse(ev.data);
       if(j.type==='system') {
-        addLog('<div class="system">✓ '+j.msg+'</div>');
+        addLog(element('div', 'system', '✓ ' + j.msg));
       } else if(j.type==='message'){
         const time=new Date(j.serverTs*1000).toLocaleTimeString();
         const nick = j.nick||'Anon';
-        const color = getUserColor(nick);
-        addLog('<div class="msg"><div class="msg-content"><span class="nick" style="background:'+color+'">'+(j.nick||'Anon')+'</span><span style="color:#333;">'+j.msg+'</span></div><span class="ts">'+time+'</span></div>');
+        const row = element('div', 'msg');
+        const content = element('div', 'msg-content');
+        const badge = element('span', 'nick', nick);
+        badge.style.background = getUserColor(nick);
+        const message = element('span', '', j.msg);
+        message.style.color = '#333';
+        content.append(badge, message);
+        row.append(content, element('span', 'ts', time));
+        addLog(row);
       }
-      else addLog('<div>'+ev.data+'</div>');
-    }catch(e){ addLog('<div>'+ev.data+'</div>'); }
+      else addLog(element('div', '', ev.data));
+    }catch(e){ addLog(element('div', '', ev.data)); }
   };
-  ws.onclose=()=>addLog('<div class="system">⚠ Disconnected</div>');
+  ws.onclose=()=>addLog(element('div', 'system', '⚠ Disconnected'));
   ws.onerror=(e)=>console.error(e);
 }
 
