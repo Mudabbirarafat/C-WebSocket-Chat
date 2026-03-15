@@ -164,7 +164,14 @@ std::string escape_json(const std::string &s) {
             case '\r': out += "\\r"; break;
             case '\t': out += "\\t"; break;
             default:
-                out += c;
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    constexpr char hex[] = "0123456789abcdef";
+                    out += "\\u00";
+                    out += hex[(c >> 4) & 0xf];
+                    out += hex[c & 0xf];
+                } else {
+                    out += c;
+                }
         }
     }
     return out;
