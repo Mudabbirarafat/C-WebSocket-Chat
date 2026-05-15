@@ -275,18 +275,12 @@ void handle_client(SOCKET clientSock, std::string clientId) {
     std::string rep = reply.str();
     send(clientSock, rep.c_str(), (int)rep.size(), 0);
 
-    {
-        std::lock_guard<std::mutex> lock(clients_mtx);
-        clients.push_back({clientSock, clientId, ""});
-    }
     std::cout << "[WS] Client connected: " << clientId << std::endl;
     
     // Wait for username
     std::string nameMsg;
     if (!recv_ws_message(clientSock, nameMsg)) {
         closesocket(clientSock);
-        std::lock_guard<std::mutex> lock(clients_mtx);
-        clients.erase(std::remove_if(clients.begin(), clients.end(), [&](const Client &c){ return c.id==clientId; }), clients.end());
         return;
     }
     
@@ -302,24 +296,16 @@ void handle_client(SOCKET clientSock, std::string clientId) {
         }
     } catch (...) {}
     
-    // Update client username
-    {
-        std::lock_guard<std::mutex> lock(clients_mtx);
-        for (auto &c : clients) {
-            if (c.id == clientId) {
-                c.username = username;
-                break;
-            }
-        }
-    }
+
     std::cout << "[WS] Client " << clientId << " set username: " << username << std::endl;
     
-    // Send message history to new client
+    // Keep broadcasts off this socket until its history frames are complete.
     {
-        std::lock_guard<std::mutex> lock(history_mtx);
+        std::scoped_lock lock(clients_mtx, history_mtx);
         for (const auto &msg : messageHistory) {
             send_frame(clientSock, msg);
         }
+        clients.push_back({clientSock, clientId, username});
     }
     
     // Broadcast join message
