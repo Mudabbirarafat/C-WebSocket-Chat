@@ -374,13 +374,13 @@ int main() {
     if (serverSock == INVALID_SOCKET) { std::cerr << "socket failed\n"; return 1; }
     int opt = 1;
     setsockopt(serverSock, SOL_SOCKET, SO_REUSEADDR, (const char*)&opt, sizeof(opt));
-    sockaddr_in addr;
+    sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(PORT);
-    addr.sin_addr.s_addr = INADDR_ANY;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (bind(serverSock, (sockaddr*)&addr, sizeof(addr)) != 0) { std::cerr << "bind failed\n"; return 1; }
     if (listen(serverSock, SOMAXCONN) != 0) { std::cerr << "listen failed\n"; return 1; }
-    std::cout << "[WS] Listening on port " << PORT << std::endl;
+    std::cout << "[WS] Listening on 127.0.0.1:" << PORT << std::endl;
     while (true) {
         sockaddr_in clientAddr; int clientSize = sizeof(clientAddr);
         SOCKET clientSock = accept(serverSock, (sockaddr*)&clientAddr, &clientSize);
