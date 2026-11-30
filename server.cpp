@@ -61,11 +61,20 @@ std::string compute_accept_key(const std::string &key) {
     return b64;
 }
 
+bool recv_exact(SOCKET s, unsigned char *buffer, int length) {
+    int received = 0;
+    while (received < length) {
+        int chunk = recv(s, reinterpret_cast<char *>(buffer + received), length - received, 0);
+        if (chunk <= 0) return false;
+        received += chunk;
+    }
+    return true;
+}
+
 bool recv_ws_message(SOCKET s, std::string &out) {
     out.clear();
     unsigned char header[2];
-    int n = recv(s, (char*)header, 2, 0);
-    if (n != 2) return false;
+    if (!recv_exact(s, header, sizeof(header))) return false;
     bool fin = (header[0] & 0x80) != 0;
     unsigned char opcode = header[0] & 0x0F;
     bool masked = (header[1] & 0x80) != 0;
@@ -73,18 +82,18 @@ bool recv_ws_message(SOCKET s, std::string &out) {
     
     if (payload_len == 126) {
         unsigned char ext[2];
-        if (recv(s, (char*)ext, 2, 0) != 2) return false;
+        if (!recv_exact(s, ext, sizeof(ext))) return false;
         payload_len = (ext[0] << 8) | ext[1];
     } else if (payload_len == 127) {
         unsigned char ext[8];
-        if (recv(s, (char*)ext, 8, 0) != 8) return false;
+        if (!recv_exact(s, ext, sizeof(ext))) return false;
         payload_len = 0;
         for (int i = 0; i < 8; ++i) payload_len = (payload_len << 8) | ext[i];
     }
     
     unsigned char mask_key[4] = {0,0,0,0};
     if (masked) {
-        if (recv(s, (char*)mask_key, 4, 0) != 4) return false;
+        if (!recv_exact(s, mask_key, sizeof(mask_key))) return false;
     }
     
     if (payload_len > MAX_FRAME_BYTES) return false;
