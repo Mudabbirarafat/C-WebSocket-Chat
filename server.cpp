@@ -130,7 +130,12 @@ void send_frame(SOCKET s, const std::string &payload) {
         for (int i = 7; i >= 0; --i) frame.push_back((char)((len >> (8*i)) & 0xFF));
     }
     frame += payload;
-    send(s, frame.c_str(), (int)frame.size(), 0);
+    size_t sent = 0;
+    while (sent < frame.size()) {
+        int chunk = send(s, frame.data() + sent, static_cast<int>(frame.size() - sent), 0);
+        if (chunk <= 0) return;
+        sent += static_cast<size_t>(chunk);
+    }
 }
 
 void broadcast_frame(const std::string &payload, const std::string &exceptId="") {
