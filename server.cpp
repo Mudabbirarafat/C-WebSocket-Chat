@@ -28,6 +28,7 @@ std::mutex clients_mtx;
 std::vector<std::string> messageHistory;
 std::mutex history_mtx;
 const int MAX_HISTORY = 20;
+constexpr uint64_t MAX_FRAME_BYTES = 64 * 1024;
 int nextId = 1;
 
 std::string make_id() { return std::to_string(nextId++); }
@@ -86,8 +87,10 @@ bool recv_ws_message(SOCKET s, std::string &out) {
         if (recv(s, (char*)mask_key, 4, 0) != 4) return false;
     }
     
+    if (payload_len > MAX_FRAME_BYTES) return false;
+
     std::string data;
-    data.resize(payload_len);
+    data.resize(static_cast<size_t>(payload_len));
     size_t received = 0;
     while (received < payload_len) {
         int chunk = recv(s, &data[received], (int)(payload_len - received), 0);
