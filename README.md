@@ -15,6 +15,10 @@ A real-time multi-user chat application built with C++ (Winsock2) backend and mo
 - **Responsive design** - Works on desktop and mobile browsers
 - **Beautiful UI** - Modern gradient design with smooth animations
 
+## Protocol limits
+
+Incoming WebSocket frame payloads are capped at 64 KiB. The server closes the connection when a frame exceeds the limit. Use this demo on localhost because it uses unencrypted HTTP and WebSocket connections.
+
 ## Project Structure
 
 ```
